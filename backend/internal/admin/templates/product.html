@@ -1,0 +1,191 @@
+{{define "content"}}
+<a class="back" href="/admin/products">‹ 回到商品列表</a>
+<h1>{{if .IsNew}}新增商品{{else}}{{.Form.Title}}{{end}}</h1>
+
+{{if .Flash}}<div class="alert ok">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="alert err">{{.Error}}</div>{{end}}
+
+<form class="card" method="post" enctype="multipart/form-data"
+      action="{{if .IsNew}}/admin/products{{else}}/admin/products/{{.Form.ID}}{{end}}">
+  <div class="form-grid">
+    <div class="field">
+      <label for="id">商品代碼 <span class="hint">網址會用到，建立後不能修改</span></label>
+      {{if .IsNew}}
+      <input type="text" id="id" name="id" class="mono" value="{{.Form.ID}}" placeholder="例如：frieren-journey-2" required pattern="[a-z0-9][a-z0-9\-]{1,62}">
+      {{else}}
+      <input type="text" class="mono" value="{{.Form.ID}}" disabled>
+      {{end}}
+    </div>
+    <div class="field">
+      <label for="title">商品名稱</label>
+      <input type="text" id="title" name="title" value="{{.Form.Title}}" required>
+    </div>
+    <div class="field">
+      <label for="category">分類</label>
+      <select id="category" name="category">
+        {{range .Categories}}<option{{if eq . $.Form.Category}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="status">販售狀態</label>
+      <select id="status" name="status">
+        {{range .Statuses}}<option{{if eq . $.Form.Status}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="price">每抽價格（點）</label>
+      <input type="number" id="price" name="price" min="1" value="{{.Form.Price}}" required>
+    </div>
+    <div class="field">
+      <label for="original_price">原價 <span class="hint">選填，會顯示刪除線</span></label>
+      <input type="number" id="original_price" name="original_price" min="1" value="{{.Form.OriginalPrice}}">
+    </div>
+    <div class="field">
+      <label for="sale_start">開賣日期</label>
+      <input type="date" id="sale_start" name="sale_start" value="{{.Form.SaleStart}}">
+    </div>
+    <div class="field">
+      <label for="sale_end">結束日期</label>
+      <input type="date" id="sale_end" name="sale_end" value="{{.Form.SaleEnd}}">
+    </div>
+    <div class="field full">
+      <label for="description">商品說明</label>
+      <textarea id="description" name="description">{{.Form.Description}}</textarea>
+    </div>
+    <div class="field">
+      <label for="cover_gradient">沒有圖片時的封面配色</label>
+      <select id="cover_gradient" name="cover_gradient">
+        {{range .CoverPresets}}<option value="{{.Value}}"{{if eq .Value $.Form.CoverGradient}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="icon">沒有圖片時的圖示</label>
+      <select id="icon" name="icon">
+        {{range .Icons}}<option{{if eq . $.Form.Icon}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field full">
+      <label for="image">商品封面圖片 <span class="hint">選好後可以裁切成正方形；JPG / PNG / WebP，GIF 不裁切直接上傳</span></label>
+      {{if .Form.ImageURL}}
+      <div style="display:flex;gap:12px;align-items:end;margin-bottom:6px">
+        <img class="thumb lg" src="{{.Form.ImageURL}}" alt="目前封面">
+        <label class="hint"><input type="checkbox" name="remove_image" value="1"> 移除目前圖片</label>
+      </div>
+      {{end}}
+      <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" data-crop="1">
+    </div>
+    <div class="field">
+      <label for="sort_order">排序 <span class="hint">數字小的排前面</span></label>
+      <input type="number" id="sort_order" name="sort_order" value="{{.Form.SortOrder}}">
+    </div>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" name="is_published" value="1"{{if .Form.IsPublished}} checked{{end}}> 上架（前台看得到、可以抽）</label>
+    <label><input type="checkbox" name="is_hot" value="1"{{if .Form.IsHot}} checked{{end}}> 熱門標籤</label>
+    <label><input type="checkbox" name="is_new" value="1"{{if .Form.IsNew}} checked{{end}}> 新品標籤</label>
+  </div>
+  <div class="row-actions">
+    <button type="submit" class="primary">{{if .IsNew}}建立商品{{else}}儲存商品資料{{end}}</button>
+    {{if and (not .IsNew) .P.IsPublished}}<a class="btn secondary" href="/product/{{.P.ID}}" target="_blank" rel="noopener">在前台查看 ↗</a>{{end}}
+  </div>
+</form>
+
+{{if not .IsNew}}
+<div id="prizes" class="card" style="margin-top:16px;padding:0;overflow:hidden">
+  <div style="padding:16px 16px 8px">
+    <h2 style="margin-bottom:4px">獎項</h2>
+    <p class="muted" style="margin:0">總抽數 {{.TotalDraws}}（剩 {{.RemainingDraws}}），已有 {{.DrawCount}} 筆抽獎紀錄。最後賞不算在總抽數內，會在最後一抽時自動送出。</p>
+  </div>
+
+  {{if .PrizeError}}<div class="alert err" style="margin:0 16px 12px">{{.PrizeError}}</div>{{end}}
+
+  {{if .Prizes}}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>賞別</th><th>名稱</th><th class="num">剩餘 / 總數</th><th class="num">已抽出</th><th class="num">權重</th><th class="num">排序</th><th></th></tr></thead>
+    <tbody>
+      {{range .Prizes}}
+      <tr>
+        <td>{{if .ImageURL}}<img class="thumb" src="{{.ImageURL}}" alt="">{{else}}<span class="thumb"></span>{{end}}</td>
+        <td><span class="tier">{{.Tier}}</span></td>
+        <td class="wrap-text">{{.Name}}</td>
+        <td class="num mono">{{.Stock}} / {{.TotalStock}}</td>
+        <td class="num mono">{{.Drawn}}</td>
+        <td class="num mono">{{.Weight}}</td>
+        <td class="num mono">{{.SortOrder}}</td>
+        <td><a href="/admin/products/{{$.P.ID}}/prizes/{{.ID}}">編輯 ›</a></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="empty" style="padding:24px 0">還沒有獎項，用下面的表單新增</p>
+  {{end}}
+
+  <form method="post" enctype="multipart/form-data" action="/admin/products/{{.P.ID}}/prizes"
+        style="border-top:1px solid var(--line);padding:16px">
+    <h2>新增獎項</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="np_tier">賞別</label>
+        <select id="np_tier" name="tier">
+          {{range .Tiers}}<option{{if eq . $.NewPrize.Tier}} selected{{end}}{{if and (eq . $.LastPrizeTier) $.HasLastPrize}} disabled{{end}}>{{.}}</option>{{end}}
+        </select>
+      </div>
+      <div class="field">
+        <label for="np_name">名稱</label>
+        <input type="text" id="np_name" name="name" value="{{.NewPrize.Name}}" required>
+      </div>
+      <div class="field">
+        <label for="np_total">數量 <span class="hint">最後賞填 1</span></label>
+        <input type="number" id="np_total" name="total_stock" min="0" value="{{.NewPrize.TotalStock}}" required>
+      </div>
+      <div class="field">
+        <label for="np_weight">權重 <span class="hint">越大越容易抽中</span></label>
+        <input type="number" id="np_weight" name="weight" min="1" value="{{.NewPrize.Weight}}" required>
+      </div>
+      <div class="field">
+        <label for="np_sort">排序 <span class="hint">留白會排在最後</span></label>
+        <input type="number" id="np_sort" name="sort_order" value="{{.NewPrize.SortOrder}}">
+      </div>
+      <div class="field">
+        <label for="np_image">圖片 <span class="hint">選填，選好後可以裁切</span></label>
+        <input type="file" id="np_image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" data-crop="1">
+      </div>
+    </div>
+    <button type="submit">新增獎項</button>
+  </form>
+</div>
+
+<div id="copy" class="card" style="margin-top:16px">
+  <h2>複製成新一期</h2>
+  <p class="muted" style="margin:0 0 12px">{{if .SoldOut}}這個商品已經抽完了。{{end}}用相同的商品資料和獎項建立一個新商品，獎項數量全部補滿、籤號從 1 號重新開始；原商品的抽獎紀錄和會員的賞品不受影響。圖片會一併複製。</p>
+  {{if .CopyError}}<div class="alert err">{{.CopyError}}</div>{{end}}
+  <form method="post" action="/admin/products/{{.P.ID}}/copy">
+    <div class="form-grid">
+      <div class="field">
+        <label for="new_id">新商品代碼</label>
+        <input type="text" id="new_id" name="new_id" class="mono" value="{{.CopyID}}" required pattern="[a-z0-9][a-z0-9\-]{1,62}">
+      </div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" name="publish" value="1"{{if .SoldOut}} checked{{end}}> 建立後直接上架新一期，並下架原商品</label>
+    </div>
+    <button type="submit">複製成新一期</button>
+  </form>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>刪除商品</h2>
+  {{if eq .DrawCount 0}}
+  <p class="muted" style="margin:0 0 12px">會一併刪除所有獎項和上傳的圖片，刪除後無法復原。</p>
+  <form method="post" action="/admin/products/{{.P.ID}}/delete" onsubmit="return confirm('確定要刪除「{{.P.Title}}」和它的所有獎項嗎？刪除後無法復原。')">
+    <button type="submit" class="danger">刪除這個商品</button>
+  </form>
+  {{else}}
+  <p class="muted" style="margin:0;font-size:12px">已經有 {{.DrawCount}} 筆抽獎紀錄，不能刪除。想讓前台看不到，可以取消勾選上面的「上架」。</p>
+  {{end}}
+</div>
+{{end}}
+{{end}}

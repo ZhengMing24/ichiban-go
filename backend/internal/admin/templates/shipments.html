@@ -1,0 +1,50 @@
+{{define "content"}}
+<h1>寄送單管理</h1>
+
+<div class="tabs">
+  {{range .Tabs}}<a href="{{.URL}}"{{if .Active}} class="on"{{end}}>{{.Label}}<span class="n">{{.Count}}</span></a>{{end}}
+</div>
+
+<form class="toolbar" method="get" action="/admin/shipments">
+  {{if .Status}}<input type="hidden" name="status" value="{{.Status}}">{{end}}
+  <input type="search" name="q" value="{{.Query}}" placeholder="搜尋單號、收件人、電話、追蹤單號、會員 Email 或暱稱">
+  <button type="submit">搜尋</button>
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+  {{if .Rows}}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>申請時間</th><th>寄送單</th><th>會員</th><th>收件人</th><th>件數</th><th>狀態</th><th>物流 / 單號</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>{{fmtTime .CreatedAt}}</td>
+        <td><a class="mono" href="/admin/shipments/{{.ID}}">{{slice .ID 0 8}}</a></td>
+        <td>{{.UserNickname}}<br><span class="muted">{{.UserEmail}}</span></td>
+        <td class="wrap-text">{{.RecipientName}}<br><span class="muted">{{.Phone}}</span></td>
+        <td>{{.ItemCount}}</td>
+        <td><span class="badge {{.Status}}">{{statusLabel .Status}}</span></td>
+        <td>{{if .TrackingNumber}}{{.Carrier}}<br><span class="mono muted">{{.TrackingNumber}}</span>{{else}}<span class="muted">—</span>{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="empty">沒有符合條件的寄送單</p>
+  {{end}}
+</div>
+
+{{if or .PrevURL .NextURL}}
+<div class="pager">
+  <span>{{if .PrevURL}}<a href="{{.PrevURL}}">‹ 上一頁</a>{{end}}</span>
+  <span class="muted">第 {{.Page}} 頁</span>
+  <span>{{if .NextURL}}<a href="{{.NextURL}}">下一頁 ›</a>{{end}}</span>
+</div>
+{{end}}
+{{end}}

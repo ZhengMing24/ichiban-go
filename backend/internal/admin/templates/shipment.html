@@ -1,0 +1,69 @@
+{{define "content"}}
+<a class="back" href="/admin/shipments">‹ 回到寄送單列表</a>
+<h1>寄送單 <span class="mono">{{.S.ID}}</span></h1>
+
+<div class="grid">
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <h2>會員與收件資訊</h2>
+      <dl>
+        <div><dt>會員</dt><dd>{{.S.UserNickname}}（{{.S.UserEmail}}）</dd></div>
+        <div><dt>收件人</dt><dd>{{.S.RecipientName}}</dd></div>
+        <div><dt>電話</dt><dd>{{.S.Phone}}</dd></div>
+        <div><dt>地址</dt><dd>{{.S.Address}}</dd></div>
+        {{if .S.Note}}<div><dt>備註</dt><dd>{{.S.Note}}</dd></div>{{end}}
+        <div><dt>申請時間</dt><dd>{{fmtTime .S.CreatedAt}}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>寄送商品（{{len .Items}} 件）</h2>
+      <dl>
+        {{range .Items}}
+        <div>
+          <dt>{{if eq .Source "draw"}}<span class="tier">{{.Tier}}</span>{{else}}<span class="tier" style="background:#475569">{{if .Category}}{{.Category}}{{else}}商城{{end}}</span>{{end}}</dt>
+          <dd>{{.Name}}<br><span class="muted">{{if eq .Source "draw"}}{{.ProductTitle}}{{else}}點數商城兌換{{end}}</span></dd>
+        </div>
+        {{end}}
+      </dl>
+    </div>
+  </div>
+
+  {{template "panel" .}}
+</div>
+{{end}}
+
+{{define "panel"}}
+<div id="shipment-panel" class="card" style="align-self:start">
+  <h2>出貨處理 <span class="badge {{.S.Status}}" style="margin-left:6px">{{statusLabel .S.Status}}</span></h2>
+
+  {{if .Flash}}<div class="alert ok">{{.Flash}}</div>{{end}}
+  {{if .Error}}<div class="alert err">{{.Error}}</div>{{end}}
+
+  <form method="post" action="/admin/shipments/{{.S.ID}}"
+        hx-post="/admin/shipments/{{.S.ID}}" hx-target="#shipment-panel" hx-swap="outerHTML"
+        hx-disabled-elt="find button">
+    <div class="field">
+      <label for="status">狀態</label>
+      <select id="status" name="status">
+        {{range .StatusOptions}}<option value="{{.Value}}"{{if eq .Value $.Form.Status}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="carrier">物流商</label>
+      <input type="text" id="carrier" name="carrier" list="carrier-options" value="{{.Form.Carrier}}" placeholder="例如：黑貓宅急便">
+      <datalist id="carrier-options">{{range .CarrierOptions}}<option value="{{.}}">{{end}}</datalist>
+    </div>
+    <div class="field">
+      <label for="tracking_number">追蹤單號</label>
+      <input type="text" id="tracking_number" name="tracking_number" class="mono" value="{{.Form.TrackingNumber}}">
+    </div>
+    <button type="submit" class="primary">儲存</button>
+  </form>
+
+  <dl style="margin-top:16px">
+    <div><dt>出貨時間</dt><dd>{{with fmtTimePtr .S.ShippedAt}}{{.}}{{else}}<span class="muted">—</span>{{end}}</dd></div>
+    <div><dt>送達時間</dt><dd>{{with fmtTimePtr .S.DeliveredAt}}{{.}}{{else}}<span class="muted">—</span>{{end}}</dd></div>
+  </dl>
+</div>
+{{end}}

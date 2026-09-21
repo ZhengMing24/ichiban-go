@@ -1,0 +1,60 @@
+{{define "content"}}
+<a class="back" href="/admin/products/{{.P.ID}}#prizes">‹ 回到 {{.P.Title}}</a>
+<h1>編輯獎項</h1>
+
+{{if .Flash}}<div class="alert ok">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="alert err">{{.Error}}</div>{{end}}
+
+<div class="grid">
+  <form class="card" method="post" enctype="multipart/form-data" action="/admin/products/{{.P.ID}}/prizes/{{.Prize.ID}}">
+    <div class="field">
+      <label for="tier">賞別{{if .Drawn}} <span class="hint">已有人抽中，不能更改</span>{{end}}</label>
+      <select id="tier" name="tier">
+        {{range .Tiers}}<option{{if eq . $.Form.Tier}} selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field">
+      <label for="name">名稱</label>
+      <input type="text" id="name" name="name" value="{{.Form.Name}}" required>
+    </div>
+    <div class="field">
+      <label for="total_stock">總數量 <span class="hint">已抽出 {{.Drawn}} 個，不能少於這個數字；剩餘 = 總數量 − 已抽出</span></label>
+      <input type="number" id="total_stock" name="total_stock" min="{{.Drawn}}" value="{{.Form.TotalStock}}" required>
+    </div>
+    <div class="field">
+      <label for="weight">權重 <span class="hint">越大越容易抽中</span></label>
+      <input type="number" id="weight" name="weight" min="1" value="{{.Form.Weight}}" required>
+    </div>
+    <div class="field">
+      <label for="sort_order">排序</label>
+      <input type="number" id="sort_order" name="sort_order" value="{{.Form.SortOrder}}">
+    </div>
+    <div class="field">
+      <label for="image">圖片 <span class="hint">選好後可以裁切成正方形；JPG / PNG / WebP，GIF 不裁切直接上傳</span></label>
+      {{if .Prize.ImageURL}}
+      <div style="display:flex;gap:12px;align-items:end;margin-bottom:6px">
+        <img class="thumb lg" src="{{.Prize.ImageURL}}" alt="目前圖片">
+        <label class="hint"><input type="checkbox" name="remove_image" value="1"> 移除目前圖片</label>
+      </div>
+      {{end}}
+      <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" data-crop="1">
+    </div>
+    <button type="submit" class="primary">儲存</button>
+  </form>
+
+  <div class="card" style="align-self:start">
+    <h2>目前狀態</h2>
+    <dl>
+      <div><dt>剩餘</dt><dd class="mono">{{.Prize.Stock}} / {{.Prize.TotalStock}}</dd></div>
+      <div><dt>已抽出</dt><dd class="mono">{{.Drawn}}</dd></div>
+    </dl>
+    {{if eq .Drawn 0}}
+    <form method="post" action="/admin/products/{{.P.ID}}/prizes/{{.Prize.ID}}/delete" style="margin-top:16px" onsubmit="return confirm('確定要刪除這個獎項嗎？')">
+      <button type="submit" class="danger">刪除這個獎項</button>
+    </form>
+    {{else}}
+    <p class="muted" style="margin:16px 0 0;font-size:12px">已經有人抽中，不能刪除。想停止出這個獎，可以把總數量改成已抽出的數量。</p>
+    {{end}}
+  </div>
+</div>
+{{end}}

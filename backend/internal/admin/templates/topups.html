@@ -1,0 +1,56 @@
+{{define "content"}}
+<h1>儲值訂單</h1>
+
+<div class="tabs">
+  {{range .Tabs}}<a href="{{.URL}}"{{if .Active}} class="on"{{end}}>{{.Label}}<span class="n">{{.Count}}</span></a>{{end}}
+</div>
+
+<form class="toolbar" method="get" action="/admin/topups">
+  {{if .Status}}<input type="hidden" name="status" value="{{.Status}}">{{end}}
+  <select name="method">
+    <option value="">全部付款方式</option>
+    {{range .Methods}}<option value="{{.Value}}"{{if eq .Value $.Method}} selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  <input type="search" name="q" value="{{.Query}}" placeholder="搜尋訂單編號、綠界交易號、會員 Email 或暱稱">
+  <button type="submit">搜尋</button>
+</form>
+
+<p class="muted" style="margin:0 0 12px">符合條件的已付款總額：<strong style="color:var(--ink)">NT$ {{.PaidAmount}}</strong></p>
+
+<div class="card" style="padding:0;overflow:hidden">
+  {{if .Rows}}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>建立時間</th><th>訂單編號</th><th>會員</th><th class="num">金額</th><th class="num">點數</th><th>付款方式</th><th>狀態</th><th>綠界交易號</th><th>付款時間</th></tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>{{fmtTime .CreatedAt}}</td>
+        <td class="mono">{{.MerchantTradeNo}}</td>
+        <td><a href="/admin/users/{{.UserID}}">{{.UserNickname}}</a><br><span class="muted">{{.UserEmail}}</span></td>
+        <td class="num mono">{{.Amount}}</td>
+        <td class="num mono">{{.Points}}</td>
+        <td>{{index $.MethodLabels .PaymentMethod}}</td>
+        <td><span class="badge {{if eq .Status "paid"}}shipped{{else if eq .Status "abnormal"}}abnormal{{else}}pending{{end}}">{{index $.StatusLabels .Status}}</span></td>
+        <td class="mono">{{if .ECPayTradeNo}}{{.ECPayTradeNo}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>{{with fmtTimePtr .PaidAt}}{{.}}{{else}}<span class="muted">—</span>{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="empty">沒有符合條件的儲值訂單</p>
+  {{end}}
+</div>
+
+{{if or .PrevURL .NextURL}}
+<div class="pager">
+  <span>{{if .PrevURL}}<a href="{{.PrevURL}}">‹ 上一頁</a>{{end}}</span>
+  <span class="muted">第 {{.Page}} 頁</span>
+  <span>{{if .NextURL}}<a href="{{.NextURL}}">下一頁 ›</a>{{end}}</span>
+</div>
+{{end}}
+{{end}}
