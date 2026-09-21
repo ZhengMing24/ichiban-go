@@ -1,0 +1,6 @@
+.env
+*.db
+/tmp
+
+# Compiled binary
+/ichibango-backend

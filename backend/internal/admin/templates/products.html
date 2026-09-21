@@ -1,0 +1,46 @@
+{{define "content"}}
+<div class="row-actions" style="margin-bottom:16px">
+  <h1 style="margin:0">商品管理</h1>
+  <a class="btn" href="/admin/products/new">＋ 新增商品</a>
+</div>
+
+{{if .Flash}}<div class="alert ok">{{.Flash}}</div>{{end}}
+
+<div class="tabs">
+  {{range .Tabs}}<a href="{{.URL}}"{{if .Active}} class="on"{{end}}>{{.Label}}<span class="n">{{.Count}}</span></a>{{end}}
+</div>
+
+<form class="toolbar" method="get" action="/admin/products">
+  {{if ne .View "published"}}<input type="hidden" name="view" value="{{.View}}">{{end}}
+  <input type="search" name="q" value="{{.Query}}" placeholder="搜尋商品名稱或代碼">
+  <button type="submit">搜尋</button>
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+  {{if .Rows}}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th></th><th>商品</th><th>分類</th><th class="num">每抽</th><th class="num">剩餘 / 總抽數</th><th class="num">獎項數</th><th>狀態</th><th>上架</th></tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>{{if .ImageURL}}<img class="thumb" src="{{.ImageURL}}" alt="">{{else}}<span class="thumb"></span>{{end}}</td>
+        <td class="wrap-text"><a href="/admin/products/{{.ID}}"><strong>{{.Title}}</strong></a><br><span class="muted mono" style="font-size:12px">{{.ID}}</span></td>
+        <td>{{.Category}}</td>
+        <td class="num mono">{{.Price}}</td>
+        <td class="num mono">{{.Remaining}} / {{.Total}}</td>
+        <td class="num">{{.PrizeCount}}</td>
+        <td>{{if and (gt .Total 0) (eq .Remaining 0)}}<span class="muted">已售完</span>{{else}}{{.Status}}{{end}}</td>
+        <td>{{if .IsPublished}}<span class="badge shipped">上架中</span>{{else}}<span class="badge delivered">未上架</span>{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="empty">沒有符合條件的商品</p>
+  {{end}}
+</div>
+{{end}}

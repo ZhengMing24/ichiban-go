@@ -1,0 +1,42 @@
+{{define "content"}}
+<h1>會員管理</h1>
+
+<form class="toolbar" method="get" action="/admin/users">
+  <input type="search" name="q" value="{{.Query}}" placeholder="搜尋 Email、暱稱、手機、真實姓名或會員 ID">
+  <button type="submit">搜尋</button>
+</form>
+
+<div class="card" style="padding:0;overflow:hidden">
+  {{if .Users}}
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>會員</th><th>真實姓名</th><th>手機</th><th style="text-align:right">點數</th><th>註冊時間</th><th></th></tr>
+    </thead>
+    <tbody>
+      {{range .Users}}
+      <tr>
+        <td><a href="/admin/users/{{.ID}}"><strong>{{.Nickname}}</strong></a>{{if .IsAdmin}} <span class="badge processing">管理員</span>{{end}}<br><span class="muted">{{.Email}}</span></td>
+        <td>{{.RealName}}</td>
+        <td>{{.Phone}}</td>
+        <td class="mono" style="text-align:right">{{.Points}}</td>
+        <td>{{fmtTime .CreatedAt}}</td>
+        <td><a href="/admin/users/{{.ID}}">查看 ›</a></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="empty">沒有符合條件的會員</p>
+  {{end}}
+</div>
+
+{{if or .PrevURL .NextURL}}
+<div class="pager">
+  <span>{{if .PrevURL}}<a href="{{.PrevURL}}">‹ 上一頁</a>{{end}}</span>
+  <span class="muted">第 {{.Page}} 頁</span>
+  <span>{{if .NextURL}}<a href="{{.NextURL}}">下一頁 ›</a>{{end}}</span>
+</div>
+{{end}}
+{{end}}
